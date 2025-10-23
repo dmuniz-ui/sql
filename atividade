@@ -1,0 +1,83 @@
+se necessário)
+SET FOREIGN_KEY_CHECKS = 0; -- Desativa temporariamente a verificação de FK
+
+DROP TABLE IF EXISTS Cliente;
+DROP TABLE IF EXISTS Cartao;
+DROP TABLE IF EXISTS Metodo_pagamento;
+DROP TABLE IF EXISTS Fatura;
+DROP TABLE IF EXISTS Transacao;
+
+SET FOREIGN_KEY_CHECKS = 1; -- Reativa a verificação de FK
+
+-- 1. CRIAÇÃO DA TABELA CLIENTE
+-- Atributos: id_cliente (PK), nome, email, telefone, data_cadastro
+CREATE TABLE Cliente (
+id_cliente INT PRIMARY KEY AUTO_INCREMENT,
+nome VARCHAR(100) NOT NULL,
+email VARCHAR(100) UNIQUE NOT NULL,
+telefone VARCHAR(15),
+data_cadastro DATE NOT NULL
+);
+
+-- 2. CRIAÇÃO DA TABELA METODO_PAGAMENTO
+-- Atributos: id_metodo (PK), descricao
+CREATE TABLE Metodo_pagamento (
+id_metodo INT PRIMARY KEY AUTO_INCREMENT,
+descricao VARCHAR(50) UNIQUE NOT NULL
+);
+
+-- 3. CRIAÇÃO DA TABELA CARTAO
+-- Atributos: id_cartao (PK), id_cliente (FK), numero_cartao, validade, bandeira, limite_credito
+-- Relacionamento: (1,1) de Cliente para Cartão. (1,N) de Cliente para Cartão.
+CREATE TABLE Cartao (
+id_cartao INT PRIMARY KEY AUTO_INCREMENT,
+id_cliente INT NOT NULL, -- Chave Estrangeira
+numero_cartao VARCHAR(16) UNIQUE NOT NULL, -- Assumindo que o número completo é armazenado
+validade DATE NOT NULL,
+bandeira VARCHAR(50),
+limite_credito DECIMAL(10, 2) NOT NULL,
+
+-- Definição da Chave Estrangeira para Cliente
+FOREIGN KEY (id_cliente) REFERENCES Cliente(id_cliente)
+);
+
+-- 4. CRIAÇÃO DA TABELA FATURA
+-- Atributos: id_fatura (PK), id_cliente (FK), data_inicio, data_fim, valor_total, situação
+-- Relacionamento: (1,1) de Cliente para Fatura (mas a cardinalidade indica 1 Cliente pode ter 0 ou N Faturas)
+CREATE TABLE Fatura (
+id_fatura INT PRIMARY KEY AUTO_INCREMENT,
+id_cliente INT NOT NULL, -- Chave Estrangeira
+data_inicio DATE NOT NULL,
+data_fim DATE NOT NULL,
+valor_total DECIMAL(10, 2) NOT NULL,
+situacao VARCHAR(20) NOT NULL, -- Ex: Aberta, Paga, Vencida
+
+-- Definição da Chave Estrangeira para Cliente
+FOREIGN KEY (id_cliente) REFERENCES Cliente(id_cliente)
+);
+
+-- 5. CRIAÇÃO DA TABELA TRANSACAO
+-- Atributos: id_transacao (PK), 4 Chaves Estrangeiras (FKs), valor, data_transacao, situação
+-- Esta tabela conecta Cartão, Cliente, Metodo_pagamento e Fatura.
+CREATE TABLE Transacao (
+id_transacao INT PRIMARY KEY AUTO_INCREMENT,
+
+-- Chaves Estrangeiras, conforme o modelo:
+id_cliente INT NOT NULL,
+id_cartao INT, -- Permite NULL, pois uma transação pode ser PIX (sem cartão específico)
+id_metodo INT NOT NULL,
+id_fatura INT, -- Permite NULL, pois nem toda transação é de crédito/está em uma fatura
+
+valor DECIMAL(10, 2) NOT NULL,
+data_transacao DATETIME NOT NULL,
+situacao VARCHAR(20) NOT NULL, -- Ex: Aprovada, Negada, Pendente
+
+-- Definição das Chaves Estrangeiras
+FOREIGN KEY (id_cliente) REFERENCES Cliente(id_cliente),
+FOREIGN KEY (id_cartao) REFERENCES Cartao(id_cartao),
+FOREIGN KEY (id_metodo) REFERENCES Metodo_pagamento(id_metodo),
+FOREIGN KEY (id_fatura) REFERENCES Fatura(id_fatura)
+);
+
+-- ##########################################################################
+-- FIM DO SCRIPT DDL
